@@ -4,7 +4,6 @@ const path = require('path');
 const os = require('os');
 const { Server } = require('socket.io');
 const { spawn } = require('child_process');
-const cloudflared = require('cloudflared');
 const helmet = require('helmet');
 const compression = require('compression');
 const { rateLimit } = require('express-rate-limit');
@@ -22,8 +21,9 @@ const io = new Server(server, {
 });
 
 // A Discloud encaminha sites exclusivamente para a porta 8080.
-// O desenvolvimento local define PORT=3000 pelo iniciar.bat.
-const PORT = Number(process.env.PORT) || 8080;
+// Não usamos process.env.PORT para evitar que uma variável herdada do container
+// mude a porta. O desenvolvimento local define GOLIVE_PORT=3000 pelo iniciar.bat.
+const PORT = Number(process.env.GOLIVE_PORT) || 8080;
 const ENABLE_TUNNEL = process.env.ENABLE_TUNNEL === 'true';
 const MAX_ROOM_PARTICIPANTS = Math.max(2, Number(process.env.MAX_ROOM_PARTICIPANTS) || 8);
 const ROOM_TTL_MS = Math.max(30_000, Number(process.env.ROOM_TTL_MS) || 300_000);
@@ -67,6 +67,14 @@ function initCloudflareTunnel() {
     if (cloudflaredChild) {
       try { cloudflaredChild.kill(); } catch (e) {}
       cloudflaredChild = null;
+    }
+
+    let cloudflared;
+    try {
+      cloudflared = require('cloudflared');
+    } catch (e) {
+      console.warn('Túnel desativado: pacote "cloudflared" não instalado (npm i cloudflared).');
+      return;
     }
 
     const child = spawn(cloudflared.bin, ['tunnel', '--url', `http://localhost:${PORT}`]);

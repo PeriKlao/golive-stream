@@ -20,7 +20,7 @@ if not exist "node_modules\express\package.json" (
 )
 
 echo [2/3] Iniciando servidor WebRTC...
-set "PORT=3000"
+set "GOLIVE_PORT=3000"
 set "ENABLE_TUNNEL=false"
 
 :: Abre o navegador automaticamente
