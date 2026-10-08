@@ -1573,3 +1573,389 @@ body {
 .unmute-banner:hover {
   background: #27272a;
 }
+
+/* =========================================================
+   RESPONSIVO — TABLET E CELULAR
+   ========================================================= */
+@media (max-width: 1100px) {
+  body {
+    min-height: 100dvh;
+    height: 100dvh;
+  }
+
+  .lobby-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 1.35fr);
+    max-width: 900px;
+  }
+
+  .lobby-grid .center-hero-card {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .main-layout {
+    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-areas:
+      "participants viewport"
+      "details details";
+    grid-template-rows: minmax(520px, calc(100dvh - 106px)) auto;
+    overflow-y: auto;
+  }
+
+  .sidebar-pieces { grid-area: participants; }
+  .viewport-section { grid-area: viewport; min-width: 0; }
+  .sidebar-details {
+    grid-area: details;
+    border-left: 0;
+    border-top: 1px solid var(--border-color);
+    overflow: visible;
+  }
+
+  .sidebar-details .details-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sidebar-details .details-block:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .stream-toolbar {
+    align-items: stretch;
+  }
+
+  .stream-toolbar-right,
+  .stream-action-buttons {
+    width: 100%;
+  }
+
+  .stream-action-buttons {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .btn-stream-act {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 720px) {
+  body {
+    overflow: hidden;
+  }
+
+  .app-header {
+    height: auto;
+    min-height: 58px;
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .header-left {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .brand-container {
+    min-width: 0;
+    gap: 9px;
+  }
+
+  .logo-wrapper {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .app-logo-img {
+    width: 27px;
+    height: 27px;
+  }
+
+  .brand-info {
+    min-width: 0;
+  }
+
+  .brand-info h1 {
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sub-brand {
+    display: none;
+  }
+
+  .current-folder-bar {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  .folder-label {
+    display: none;
+  }
+
+  .folder-path-display {
+    font-size: 10px;
+  }
+
+  .current-folder-bar .btn {
+    min-height: 34px;
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+
+  #btn-open-tab-direct {
+    display: none !important;
+  }
+
+  .stats-overview {
+    justify-content: flex-start;
+    padding: 5px 10px;
+    gap: 5px;
+    scrollbar-width: none;
+  }
+
+  .stats-overview::-webkit-scrollbar { display: none; }
+
+  .stat-pill {
+    padding: 4px 7px;
+    gap: 4px;
+  }
+
+  .stat-pill .stat-label {
+    display: none;
+  }
+
+  .stat-pill strong {
+    font-size: 10px;
+  }
+
+  .page-container {
+    padding: 14px 10px 24px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .lobby-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .lobby-grid .center-hero-card {
+    order: -3;
+  }
+
+  .lobby-card {
+    padding: 16px;
+  }
+
+  .hero-title {
+    font-size: 20px;
+    line-height: 1.15;
+  }
+
+  .invite-banner-card {
+    padding: 16px;
+  }
+
+  .main-layout {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .viewport-section {
+    order: -3;
+    overflow: visible;
+    flex: 0 0 auto;
+  }
+
+  .sidebar-pieces {
+    order: -2;
+    flex: 0 0 auto;
+    max-height: 360px;
+    border-right: 0;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .sidebar-details {
+    order: -1;
+    flex: 0 0 auto;
+  }
+
+  .sidebar-details .details-body {
+    display: flex;
+    padding: 12px;
+  }
+
+  .stream-toolbar {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .stream-toolbar-left,
+  .stream-toolbar-center,
+  .stream-toolbar-right,
+  .quality-selector-group {
+    width: 100%;
+  }
+
+  .quality-selector-group {
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 5px;
+  }
+
+  .stream-action-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .btn-stream-act {
+    min-height: 42px;
+    padding: 7px 6px;
+    white-space: normal;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  #btn-disconnect-call {
+    grid-column: 1 / -1;
+  }
+
+  .viewer-iframe-wrapper {
+    width: 100%;
+    height: clamp(240px, 56.25vw, 430px);
+    flex: none;
+  }
+
+  .drag-drop-card,
+  .game-mode-banner-card {
+    width: calc(100% - 24px);
+    max-width: 480px;
+    padding: 24px 16px;
+  }
+
+  .drag-icon {
+    font-size: 36px;
+  }
+
+  .video-overlay-controls {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 8px;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .overlay-left-info {
+    min-width: 0;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .live-stream-label,
+  .live-stream-metrics {
+    font-size: 9px;
+  }
+
+  .overlay-right-actions .vol-box,
+  #btn-pip {
+    display: none;
+  }
+
+  .unmute-banner {
+    top: 8px;
+    width: calc(100% - 24px);
+    text-align: center;
+    padding: 9px 12px;
+  }
+
+  .pieces-list {
+    max-height: 220px;
+  }
+
+  .chat-scroll-list {
+    max-height: 280px;
+  }
+
+  .chat-compose-box input,
+  .user-name-inline-input,
+  .custom-input-wrapper input {
+    font-size: 16px;
+  }
+
+  .modal-dialog {
+    width: calc(100% - 20px);
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+  }
+
+  .selection-options-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .path-input-box .input-action-row,
+  .chat-compose-box {
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand-info h1 {
+    max-width: 245px;
+  }
+
+  .stat-pill .stat-icon {
+    display: none;
+  }
+
+  .stream-title {
+    max-width: calc(100vw - 40px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .quality-label {
+    font-size: 9px;
+  }
+
+  .btn-texture-chip {
+    padding: 6px 7px;
+  }
+
+  .viewer-iframe-wrapper {
+    height: 240px;
+  }
+
+  .video-overlay-controls {
+    position: static;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .chat-compose-box {
+    flex-direction: column;
+  }
+
+  .chat-compose-box .btn {
+    min-height: 42px;
+  }
+
+  .toast-bar {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+}
