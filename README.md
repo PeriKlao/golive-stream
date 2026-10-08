@@ -38,7 +38,7 @@ Variáveis principais: `PUBLIC_URL`, `ALLOWED_ORIGINS`, `MAX_ROOM_PARTICIPANTS`,
 
 ### Discloud
 
-O projeto inclui `discloud.config` para publicação como site Node.js/Express. A Discloud encaminha o domínio para `0.0.0.0:8080`; quando `DISCLOUD_APP_ID` está presente, o servidor usa automaticamente essa porta. O ID padrão é `golive-stream` e precisa ser alterado no arquivo se esse subdomínio já estiver ocupado.
+O projeto inclui `discloud.config` para publicação como site Node.js/Express. A Discloud encaminha o domínio para `0.0.0.0:8080`, que também é a porta padrão do servidor. O `iniciar.bat` define a porta `3000` apenas para uso local. O ID padrão é `golive-stream` e precisa ser alterado no arquivo se esse subdomínio já estiver ocupado.
 
 Na integração GitHub da Discloud, configure `PUBLIC_URL` e `ALLOWED_ORIGINS` com a URL HTTPS final. Adicione também as três variáveis `TURN_*` como segredos para que o WebRTC funcione em redes restritas. Sites na Discloud exigem plano Platinum ou superior.
 

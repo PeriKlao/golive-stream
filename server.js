@@ -21,7 +21,9 @@ const io = new Server(server, {
   maxHttpBufferSize: 1e6
 });
 
-const PORT = process.env.PORT || (process.env.DISCLOUD_APP_ID ? 8080 : 3000);
+// A Discloud encaminha sites exclusivamente para a porta 8080.
+// O desenvolvimento local define PORT=3000 pelo iniciar.bat.
+const PORT = Number(process.env.PORT) || 8080;
 const ENABLE_TUNNEL = process.env.ENABLE_TUNNEL === 'true';
 const MAX_ROOM_PARTICIPANTS = Math.max(2, Number(process.env.MAX_ROOM_PARTICIPANTS) || 8);
 const ROOM_TTL_MS = Math.max(30_000, Number(process.env.ROOM_TTL_MS) || 300_000);
