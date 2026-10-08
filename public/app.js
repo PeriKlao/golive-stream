@@ -14,7 +14,9 @@ let ICE_SERVERS = {
 function targetBitrate() {
   const resolution = appState.settings.resolution || 1080;
   const fps = appState.settings.fps || 30;
-  const base = resolution >= 1440 ? 6_000_000 : resolution >= 1080 ? 3_500_000 : 2_000_000;
+  // Tela compartilhada contém texto e detalhes finos: precisa de mais bitrate
+  // que uma webcam. O limite continua moderado para evitar bufferbloat.
+  const base = resolution >= 1440 ? 9_000_000 : resolution >= 1080 ? 5_500_000 : 2_500_000;
   return Math.round(base * (fps >= 60 ? 1.45 : 1));
 }
 
@@ -54,8 +56,8 @@ async function optimizeVideoSender(peer) {
     if (!params.encodings || params.encodings.length === 0) {
       params.encodings = [{}];
     }
-    // 'balanced' evita congelar a imagem quando a banda/CPU oscila
-    params.degradationPreference = 'balanced';
+    // Preserva a nitidez da tela; em oscilação de rede reduz FPS antes da resolução.
+    params.degradationPreference = 'maintain-resolution';
     // Bitrate ideal para 60 FPS sem engasgos de upload
     params.encodings[0].maxBitrate = targetBitrate();
     params.encodings[0].maxFramerate = appState.settings.fps || 60;
@@ -842,9 +844,10 @@ async function startScreenShare() {
       video: {
         cursor: 'always',
         frameRate: { ideal: appState.settings.fps, max: appState.settings.fps },
-        width: { ideal: width },
-        height: { ideal: height },
-        resizeMode: 'none'
+        width: { ideal: width, max: width },
+        height: { ideal: height, max: height },
+        // Redimensiona 2K/4K para o perfil escolhido antes de codificar.
+        resizeMode: 'crop-and-scale'
       },
       // Restrições detalhadas em getDisplayMedia quebram em alguns navegadores.
       // Solicita áudio e usa os parâmetros oferecidos pelo sistema operacional.
@@ -859,12 +862,12 @@ async function startScreenShare() {
     appState.screenStream = stream;
     appState.isSharingScreen = true;
 
-    // Configura otimização de movimento fluido para FiveM (W3C contentHint 'motion')
+    // Em 30 FPS prioriza texto/nitidez; em 60 FPS prioriza movimento de jogos.
     const videoTracks = stream.getVideoTracks();
     if (videoTracks.length > 0) {
       const vTrack = videoTracks[0];
       if ('contentHint' in vTrack) {
-        vTrack.contentHint = 'motion';
+        vTrack.contentHint = appState.settings.fps >= 60 ? 'motion' : 'detail';
       }
     }
 
@@ -1701,8 +1704,15 @@ function initEventListeners() {
           vTrack.applyConstraints({
             frameRate: { ideal: appState.settings.fps, max: appState.settings.fps },
             width: { ideal: w, max: w },
-            height: { ideal: h, max: h }
+            height: { ideal: h, max: h },
+            resizeMode: 'crop-and-scale'
           }).catch(e => console.warn('Não foi possível aplicar constraints dinamicamente:', e));
+          if ('contentHint' in vTrack) {
+            vTrack.contentHint = appState.settings.fps >= 60 ? 'motion' : 'detail';
+          }
+          appState.peers.forEach(peer => {
+            optimizeVideoSender(peer);
+          });
         }
       }
     });
