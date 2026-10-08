@@ -54,8 +54,8 @@ async function optimizeVideoSender(peer) {
     if (!params.encodings || params.encodings.length === 0) {
       params.encodings = [{}];
     }
-    // Mantém 60 FPS estáveis sem queda de frames
-    params.degradationPreference = 'maintain-framerate';
+    // 'balanced' evita congelar a imagem quando a banda/CPU oscila
+    params.degradationPreference = 'balanced';
     // Bitrate ideal para 60 FPS sem engasgos de upload
     params.encodings[0].maxBitrate = targetBitrate();
     params.encodings[0].maxFramerate = appState.settings.fps || 60;
@@ -81,24 +81,10 @@ function optimizeReceivers(peer) {
 }
 
 function tuneSdpForZeroLatency(sdp) {
-  if (!sdp) return sdp;
-  let s = sdp;
-
-  // 1. Limita banda máxima para evitar acúmulo de buffer (bufferbloat)
-  const bitrateKbps = Math.round(targetBitrate() / 1000);
-  if (!s.includes('b=AS:')) {
-    s = s.replace(/(m=video [^\r\n]+)/, `$1\r\nb=AS:${bitrateKbps}`);
-  }
-
-  // 2. Parâmetros otimizados do Google WebRTC para ultra baixa latência e 60 FPS constante
-  s = s.replace(/(a=fmtp:\d+ [^\r\n]+)/g, (match) => {
-    if (!match.includes('x-google-min-bitrate')) {
-      return `${match};x-google-max-bitrate=${bitrateKbps};x-google-start-bitrate=${Math.round(bitrateKbps * 0.6)}`;
-    }
-    return match;
-  });
-
-  return s;
+  // Não altera mais o SDP: inserir b=AS fora de ordem e x-google-* em todas as
+  // linhas fmtp (Opus, RTX, RED) quebrava o controle de banda e travava a imagem.
+  // O limite de bitrate agora é aplicado só via RTCRtpSender.setParameters().
+  return sdp;
 }
 
 // ==========================================
@@ -568,7 +554,6 @@ function initSocket() {
 
         // Se estivermos compartilhando mídia local, anexa faixas antes de responder
         attachLocalTracksToPeer(peer);
-        prioritizeH264(peer);
 
         const answer = await peer.createAnswer();
         const tunedAnswerSdp = tuneSdpForZeroLatency(answer.sdp);
@@ -581,6 +566,7 @@ function initSocket() {
         socket.emit('signal', { to: from, signalData: answerPayload, type: 'answer' });
 
       } else if (signalData.type === 'answer') {
+        if (peer.signalingState !== 'have-local-offer') return;
         await peer.setRemoteDescription(new RTCSessionDescription(signalData));
         optimizeReceivers(peer);
 
@@ -594,6 +580,11 @@ function initSocket() {
             }
           }
           peer.iceQueue = [];
+        }
+
+        if (peer.needsRenegotiation) {
+          peer.needsRenegotiation = false;
+          sendOfferToPeer(from, peer);
         }
 
       } else if (signalData.type === 'candidate' || signalData.candidate !== undefined) {
@@ -700,20 +691,22 @@ function getOrCreatePeerConnection(peerId) {
     console.log(`📡 [WebRTC] Faixa recebida do peer ${peerId}:`, event.track.kind);
     optimizeReceivers(peer);
 
-    let stream = null;
-    if (event.streams && event.streams[0]) {
-      stream = event.streams[0];
-      peer.remoteStream = stream;
-    } else {
-      if (!peer.remoteStream) {
-        peer.remoteStream = new MediaStream();
-      }
-      const exists = peer.remoteStream.getTracks().some(t => t.id === event.track.id);
-      if (!exists) {
-        peer.remoteStream.addTrack(event.track);
-      }
-      stream = peer.remoteStream;
+    // Junta todas as faixas (vídeo + som da tela + mic) em um único MediaStream estável.
+    // Antes, o stream do microfone substituía o da tela no player e a imagem travava.
+    if (!peer.remoteStream) {
+      peer.remoteStream = new MediaStream();
     }
+    const stream = peer.remoteStream;
+    // Remove faixas antigas do mesmo tipo que já terminaram (re-transmissões)
+    stream.getTracks().forEach(t => {
+      if (t.readyState === 'ended') stream.removeTrack(t);
+    });
+    if (!stream.getTracks().some(t => t.id === event.track.id)) {
+      stream.addTrack(event.track);
+    }
+    event.track.addEventListener('ended', () => {
+      try { stream.removeTrack(event.track); } catch (e) {}
+    });
 
     appState.activeRemoteStream = stream;
     appState.activeStreamOwner = peerId;
@@ -782,9 +775,19 @@ function attachLocalTracksToPeer(peer) {
 }
 
 async function sendOfferToPeer(peerId, peer) {
+  // Evita ofertas simultâneas para o mesmo peer (o host recebia user-joined e
+  // request-screen-stream juntos e mandava duas ofertas, quebrando a negociação).
+  if (!peer.makingOffer && peer.signalingState === 'have-local-offer' &&
+      Date.now() - (peer.offerSentAt || 0) > 8000) {
+    try { await peer.setLocalDescription({ type: 'rollback' }); } catch (e) {}
+  }
+  if (peer.makingOffer || peer.signalingState !== 'stable') {
+    peer.needsRenegotiation = true;
+    return;
+  }
+  peer.makingOffer = true;
   try {
     attachLocalTracksToPeer(peer);
-    prioritizeH264(peer);
 
     const offer = await peer.createOffer({
       offerToReceiveVideo: true,
@@ -808,6 +811,9 @@ async function sendOfferToPeer(peerId, peer) {
     }
   } catch (err) {
     console.warn('Erro ao criar offer para peer:', err);
+  } finally {
+    peer.makingOffer = false;
+    peer.offerSentAt = Date.now();
   }
 }
 
@@ -1006,10 +1012,14 @@ function displayVideoStream(stream, streamerName, isLocal) {
       if (videoEl.srcObject !== stream) videoEl.srcObject = stream;
 
       const tryPlay = () => {
+        // Sempre tenta com som (exceto modo surdo ou se o navegador ainda exige um clique)
+        const canAutoplayAudio = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+        videoEl.muted = !!appState.isDeafened || !canAutoplayAudio;
+        if (!canAutoplayAudio && !appState.isDeafened && unmuteBanner) unmuteBanner.classList.remove('hidden');
         const p = videoEl.play();
         if (p && typeof p.then === 'function') {
           p.then(() => {
-            if (unmuteBanner) unmuteBanner.classList.add('hidden');
+            if (unmuteBanner && !videoEl.muted) unmuteBanner.classList.add('hidden');
           }).catch(err => {
             console.log('Autoplay com áudio restrito pelo navegador. Tocando vídeo mutado primeiro:', err.message);
             videoEl.muted = true;
@@ -1140,6 +1150,20 @@ window.unmuteRemoteVideo = function() {
   if (unmuteBanner) unmuteBanner.classList.add('hidden');
   showToast('🔊 Áudio ativado com sucesso!');
 };
+
+// Qualquer clique/tecla na página libera o som da transmissão remota
+['pointerdown', 'keydown'].forEach(evt => {
+  document.addEventListener(evt, () => {
+    const videoEl = document.getElementById('main-stream-video');
+    const watchingRemote = appState.activeStreamOwner && appState.activeStreamOwner !== appState.user.id;
+    if (videoEl && watchingRemote && videoEl.muted && !appState.isDeafened) {
+      videoEl.muted = false;
+      videoEl.play().catch(() => {});
+      const unmuteBanner = document.getElementById('unmute-banner');
+      if (unmuteBanner) unmuteBanner.classList.add('hidden');
+    }
+  }, { capture: true });
+});
 
 // ==========================================
 // ENTRAR / CRIAR SALA (COM VALIDAÇÃO DE NOME & SENHA)
