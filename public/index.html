@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoLive • Compartilhar Tela & Áudio Sem Login</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="theme-dark">
+  <div class="server-required">
+    Este aplicativo não funciona aberto como arquivo. Feche esta aba e execute <strong>iniciar.bat</strong>,
+    depois acesse <strong>http://localhost:3000</strong>.
+  </div>
+
+  <!-- ================= HEADER SUPERIOR ================= -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="brand-container" id="brand-home-btn" title="Ir para a página inicial">
+        <div class="logo-wrapper">
+          <img src="/logo.png" alt="Logo" class="app-logo-img">
+        </div>
+        <div class="brand-info">
+          <h1>GOLIVE SCREEN & AUDIO STREAM</h1>
+          <span class="sub-brand">COMPARTILHAMENTO DE TELA & SOM EM TEMPO REAL • SEM LOGIN</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de Sala Atual -->
+    <div class="current-folder-bar">
+      <span class="folder-label" id="folder-status-type">SALA:</span>
+      <div class="folder-path-display" id="current-room-text" title="Status da sala">
+        NENHUMA (VOCÊ ESTÁ NA PÁGINA INICIAL)
+      </div>
+      <button class="btn btn-secondary btn-sm hidden" id="btn-copy-room-link" title="Copiar link direto para amigos">
+        🔗 Copiar Link
+      </button>
+      <button class="btn btn-secondary btn-sm hidden" id="btn-open-tab-direct" title="Abrir segunda aba para testar transmissão">
+        ⚡ Nova Aba
+      </button>
+    </div>
+  </header>
+
+  <!-- Barra de Métricas Compacta (Design Minimalista e Não Invasivo) -->
+  <div class="stats-overview">
+    <div class="stat-pill">
+      <span class="stat-icon">⚡</span>
+      <strong id="stat-fps">60 FPS</strong>
+      <span class="stat-label">Taxa</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-icon">⏱️</span>
+      <strong id="stat-latency">P2P</strong>
+      <span class="stat-label">Latência</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-icon">🖥️</span>
+      <strong id="stat-resolution">1080p</strong>
+      <span class="stat-label">Resolução</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-icon">🔊</span>
+      <strong id="stat-audio">48 kHz</strong>
+      <span class="stat-label">Áudio</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-icon">👥</span>
+      <strong id="stat-participants">1</strong>
+      <span class="stat-label" id="stat-participants-hint">Online</span>
+    </div>
+  </div>
+
+  <!-- ================= TELA 1: HOME / INICIAL (EXPOSTA E FIEL À FOTO 1) ================= -->
+  <main class="page-container" id="home-view">
+    <div class="lobby-grid">
+      <!-- Coluna Esquerda: Grupos / Atalhos -->
+      <aside class="lobby-card side-card">
+        <div class="card-header-flex">
+          <div class="badge-title">
+            <span class="badge-beta">BETA</span>
+            <span class="card-title">Grupos</span>
+          </div>
+          <span style="font-size: 11px; color: var(--text-dim);">P2P Direto</span>
+        </div>
+        <p class="card-desc">
+          Compartilhe sua tela sem cadastro. Crie uma sala pública ou uma sala privada protegida por senha.
+        </p>
+
+        <div class="group-shortcut-box">
+          <div class="shortcut-item" onclick="quickFillRoom('jogatina', 'public')">
+            <span class="icon">🎮</span>
+            <div class="shortcut-info">
+              <span class="name">Jogatina ao Vivo</span>
+              <span class="sub">60 FPS com áudio do jogo</span>
+            </div>
+          </div>
+          <div class="shortcut-item" onclick="quickFillRoom('cinema', 'public')">
+            <span class="icon">🍿</span>
+            <div class="shortcut-info">
+              <span class="name">Cinema & Som</span>
+              <span class="sub">Áudio estéreo 48 kHz</span>
+            </div>
+          </div>
+          <div class="shortcut-item" onclick="quickFillRoom('reuniao', 'private')">
+            <span class="icon">💼</span>
+            <div class="shortcut-info">
+              <span class="name">Reunião Privada</span>
+              <span class="sub">Protegida com senha/PIN</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Coluna Central: Formulário Principal Exposto -->
+      <section class="lobby-card center-hero-card">
+        <div class="hero-header">
+          <h1 class="hero-title">Transmitir tela online em grupo, grátis</h1>
+          <p class="hero-subtitle">
+            Compartilhe sua tela com quem estiver na mesma sala, sem cadastro.
+          </p>
+        </div>
+
+        <!-- BLOCO DE CONVITE DIRETO PARA A SALA (QUANDO ENTRA VIA LINK) -->
+        <div class="invite-banner-card hidden" id="invite-join-banner">
+          <div class="invite-banner-tag">CONVITE PARA SALA</div>
+          <h2 class="invite-room-heading">Entrar na sala <span id="invite-room-target-name"></span></h2>
+          <p class="invite-room-desc">Você foi convidado para assistir ou transmitir nesta sala. Digite seu nome para entrar:</p>
+          <div class="form-group-block" style="margin-top: 14px;">
+            <label class="input-label" for="invite-user-name">Seu Nome / Apelido</label>
+            <div class="custom-input-wrapper">
+              <input type="text" id="invite-user-name" placeholder="Como quer ser chamado? (Ex: João, Felipe)..." maxlength="30" autocomplete="off">
+            </div>
+          </div>
+          <button type="button" class="btn-create-room" id="btn-confirm-invite-join" style="margin-top: 12px; background: #ffffff; color: #000000; font-weight: 700;">
+            ENTRAR NA SALA AGORA ›
+          </button>
+        </div>
+
+        <div id="standard-create-room-form">
+          <!-- 1. CAMPO DO NOME (OBRIGATÓRIO ANTES DE ENTRAR) -->
+          <div class="form-group-block">
+            <label class="input-label" for="home-user-name">Seu Nome / Apelido (Obrigatório)</label>
+            <div class="custom-input-wrapper">
+              <input type="text" id="home-user-name" placeholder="Digite seu nome ou apelido..." autocomplete="off">
+            </div>
+            <span class="input-subtext">Nome que aparecerá para as outras pessoas na chamada.</span>
+          </div>
+
+          <!-- Salas Recentes -->
+          <div class="recent-rooms-section">
+            <div class="section-label">Salas recentes</div>
+            <div class="recent-room-list">
+              <div class="recent-room-item" onclick="quickFillRoom('adw', 'public')">
+                <div class="room-item-left">
+                  <span class="room-globe-icon">🌐</span>
+                  <span class="room-name">adw</span>
+                </div>
+                <span class="arrow-icon">›</span>
+              </div>
+              <div class="recent-room-item" onclick="quickFillRoom('PERILANDIA', 'private', '367183')">
+                <div class="room-item-left">
+                  <span class="room-lock-icon">🔒</span>
+                  <span class="room-name">PERILANDIA</span>
+                  <span class="room-pin-tag">COM SENHA</span>
+                </div>
+                <span class="arrow-icon">›</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. SELEÇÃO DO TIPO DE SALA: PÚBLICA OU PRIVADA -->
+          <div class="form-group-block">
+            <label class="input-label">Que tipo de sala?</label>
+            <div class="room-type-toggle">
+              <button type="button" class="btn-toggle-type active" id="home-btn-public" onclick="selectRoomType('public')">
+                🌐 Pública
+              </button>
+              <button type="button" class="btn-toggle-type" id="home-btn-private" onclick="selectRoomType('private')">
+                🔒 Privada
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. NOME DA SALA -->
+          <div class="form-group-block">
+            <label class="input-label" for="home-room-name">Nome da sala</label>
+            <div class="custom-input-wrapper">
+              <input type="text" id="home-room-name" placeholder="Ex: reuniao time (ou link)" autocomplete="off">
+            </div>
+            <span class="input-subtext" id="home-room-hint">Aparece na lista de salas públicas.</span>
+          </div>
+
+          <!-- 4. SENHA / PIN DA SALA (VISÍVEL APENAS QUANDO PRIVADA) -->
+          <div class="form-group-block hidden" id="home-password-block">
+            <label class="input-label" for="home-room-password">Senha / PIN da sala privada (Obrigatório)</label>
+            <div class="custom-input-wrapper">
+              <input type="password" id="home-room-password" placeholder="Digite uma senha ou PIN (Ex: 1234 ou 367183)..." autocomplete="off">
+            </div>
+            <span class="input-subtext">Apenas quem tiver essa senha conseguirá entrar na sala.</span>
+          </div>
+
+          <!-- BOTÃO PRINCIPAL -->
+          <button class="btn-create-room" id="btn-submit-room">
+            Criar sala
+          </button>
+        </div>
+      </section>
+
+      <!-- Coluna Direita: Instruções de Som da Tela -->
+      <aside class="lobby-card side-card">
+        <div class="card-header-flex">
+          <span class="card-title">Áudio da Tela</span>
+          <span class="badge-tech">WebRTC P2P</span>
+        </div>
+        <p class="card-desc">
+          Para que seus amigos escutem o áudio do seu jogo ou vídeo com perfeição:
+        </p>
+
+        <div class="audio-tips-card">
+          <div class="audio-step">
+            <span class="step-num">1</span>
+            <div class="step-text">Clique em <strong>Transmitir Tela</strong>.</div>
+          </div>
+          <div class="audio-step">
+            <span class="step-num">2</span>
+            <div class="step-text">Selecione a <strong>Tela Inteira</strong> ou a <strong>Aba</strong>.</div>
+          </div>
+          <div class="audio-step highlight">
+            <span class="step-num">3</span>
+            <div class="step-text">Marque a caixinha <strong>"Compartilhar áudio do sistema / aba"</strong> no rodapé!</div>
+          </div>
+        </div>
+
+        <div class="specs-badge-box">
+          <div class="spec-pill">⚡ Latência &lt; 15ms</div>
+          <div class="spec-pill">🎮 60 FPS Suave</div>
+          <div class="spec-pill">🔊 Estéreo 48kHz</div>
+          <div class="spec-pill">🔒 Salas com Senha</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ================= TELA 2: SALA DE TRANSMISSÃO (ROOM VIEW) ================= -->
+  <main class="main-layout hidden" id="room-view">
+    <!-- Coluna Esquerda: Participantes -->
+    <aside class="sidebar-pieces">
+      <div class="categories-container">
+        <div class="section-title">
+          <span>SALA ATIVA</span>
+          <span class="badge" id="room-badge-type">PÚBLICA</span>
+        </div>
+        <div style="font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 4px;" id="sidebar-room-title">
+          PERILANDIA
+        </div>
+        <div style="font-size: 11px; font-family: var(--font-mono); color: var(--text-dim);" id="sidebar-room-pin-display">
+          PIN: 367183
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-sidebar-copy-link" style="margin-top: 10px; width: 100%; justify-content: center; font-size: 11.5px; padding: 6px 10px;">
+          🔗 Convidar Amigos (Copiar Link)
+        </button>
+      </div>
+
+      <div class="pieces-list-container">
+        <div class="pieces-list-header">
+          <span>PARTICIPANTES</span>
+          <span class="pieces-count-tag" id="pieces-count-tag">1 pessoa</span>
+        </div>
+        <div class="pieces-list" id="pieces-list">
+          <!-- Participantes dinâmicos -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- Coluna Central: Visualizador de Transmissão de Tela -->
+    <section class="viewport-section">
+      <!-- Barra Superior Compacta da Transmissão (Design Limpo, Visível e Funcional) -->
+      <div class="stream-toolbar">
+        <div class="stream-toolbar-left">
+          <div class="stream-status-indicator">
+            <span class="live-dot" id="live-indicator-dot"></span>
+            <span class="stream-title" id="active-piece-title">Nenhuma tela transmitida ainda</span>
+          </div>
+        </div>
+
+        <div class="stream-toolbar-center">
+          <!-- Ajustes de Transmissão (Totalmente Selecionável e Visível) -->
+          <div class="quality-selector-group" title="Ajustes de FPS e Resolução">
+            <span class="quality-label">FPS:</span>
+            <div class="segmented-chips">
+              <button type="button" class="btn-texture-chip active" data-fps="60" title="60 FPS Nativo Fluido">60 FPS</button>
+              <button type="button" class="btn-texture-chip" data-fps="30" title="30 FPS Econômico">30 FPS</button>
+            </div>
+
+            <span class="quality-label" style="margin-left: 8px;">RESOLUÇÃO:</span>
+            <div class="segmented-chips">
+              <button type="button" class="btn-texture-chip active" data-res="1080" title="Full HD 1080p">1080p</button>
+              <button type="button" class="btn-texture-chip" data-res="1440" title="2K 1440p">2K</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stream-toolbar-right">
+            <button type="button" class="btn-stream-act active" id="btn-toggle-game-mode" title="Modo Jogo: Otimiza o buffer da GPU para que jogos como FiveM não pisquem">
+              🎮 MODO JOGO
+            </button>
+            <button type="button" class="btn-stream-act primary" id="btn-toggle-screen" title="Compartilhar ou parar sua tela">
+              🖥️ TRANSMITIR TELA
+            </button>
+            <button type="button" class="btn-stream-act" id="btn-toggle-mic" title="Ativar/desativar microfone">
+              🎤 MICROFONE
+            </button>
+            <button type="button" class="btn-stream-act" id="btn-toggle-audio-listen" title="Silenciar som da sala">
+              🎧 SOM SALA
+            </button>
+            <button type="button" class="btn-stream-act danger" id="btn-disconnect-call" title="Sair da sala e voltar ao início">
+              ✕ SAIR DA SALA
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Viewport do Vídeo -->
+      <div class="viewer-iframe-wrapper" id="viewer-wrapper">
+        <video id="main-stream-video" autoplay playsinline webkit-playsinline class="hidden"></video>
+
+        <!-- Card de Transmissão Otimizada (Modo Jogo Anti-Flicker para FiveM) -->
+        <div class="game-mode-banner-card hidden" id="local-game-mode-card">
+          <div class="drag-icon">🎮</div>
+          <div class="drag-title" style="color: #10b981;">MODO JOGO ATIVO • ANTI-PISCAR LIGADO</div>
+          <div class="drag-hint">
+            Transmitindo FiveM em <strong>60 FPS</strong> com áudio direto do jogo.<br>
+            A prévia de vídeo local foi pausada no seu navegador para que a <strong>GPU fique 100% livre para o FiveM</strong>.<br>
+            <span style="color: #ffffff; font-weight: 600;">Seus amigos na sala estão assistindo normalmente em tempo real!</span>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-local-preview" style="margin-top: 14px;">
+            👁️ Alternar Prévia de Vídeo Local
+          </button>
+        </div>
+
+        <!-- Overlay de Controles sobre o Vídeo -->
+        <div class="video-overlay-controls hidden" id="video-overlay-controls">
+          <div class="overlay-left-info">
+            <span class="live-badge-dot"></span>
+            <span class="live-stream-label" id="current-streamer-name">Você está transmitindo</span>
+            <span class="live-stream-metrics" id="current-stream-metrics">Aguardando métricas reais</span>
+          </div>
+          <div class="overlay-right-actions">
+            <div class="vol-box" title="Volume da tela transmitida">
+              <span>🔊</span>
+              <input type="range" id="stream-volume-slider" min="0" max="100" value="100">
+            </div>
+            <button class="btn-overlay-act" id="btn-pip">PiP</button>
+            <button class="btn-overlay-act" id="btn-fullscreen">TELA CHEIA</button>
+          </div>
+        </div>
+
+        <!-- Banner de desbloqueio de áudio (se navegador bloquear autoplay com som) -->
+        <div class="unmute-banner hidden" id="unmute-banner" onclick="unmuteRemoteVideo()">
+          🔊 O navegador silenciou o som inicial. <strong>Clique aqui para ouvir o áudio da transmissão!</strong>
+        </div>
+
+        <!-- Card Quando Ninguém Transmite -->
+        <div class="drag-drop-card" id="empty-stream-card">
+          <div class="drag-icon">🖥️</div>
+          <div class="drag-title">CLIQUE PARA TRANSMITIR SUA TELA COM SOM</div>
+          <div class="drag-hint">
+            Compartilhe tela em 60 FPS com áudio do sistema e aceleração por GPU.<br>
+            Na janela de seleção, marque a caixinha <strong>"Compartilhar áudio do sistema"</strong>.
+          </div>
+          <button class="btn btn-primary btn-lg" id="btn-empty-start-screen">
+            TRANSMITIR TELA AGORA
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Coluna Direita: Informações Técnicas e Chat -->
+    <aside class="sidebar-details">
+      <div class="details-header">
+        <h3>INFORMAÇÕES & CHAT</h3>
+      </div>
+      <div class="details-body">
+        <div class="details-block">
+          <h4>STATUS DA CONEXÃO</h4>
+          <div class="data-row">
+            <span class="data-label">PROTOCOLO:</span>
+            <span class="data-val">WebRTC P2P Direto</span>
+          </div>
+          <div class="data-row">
+            <span class="data-label">LATÊNCIA:</span>
+            <span class="data-val" id="metric-latency">P2P direto</span>
+          </div>
+          <div class="data-row">
+            <span class="data-label">SOM DA TELA:</span>
+            <span class="data-val" id="metric-audio-state">Opus 48kHz Estéreo</span>
+          </div>
+        </div>
+
+        <div class="details-block">
+          <h4>SEU PERFIL</h4>
+          <div class="data-row">
+            <span class="data-label">NOME:</span>
+            <input type="text" id="room-user-name-input" class="user-name-inline-input" placeholder="Seu apelido..." title="Edite seu apelido">
+          </div>
+          <div class="data-row">
+            <span class="data-label">GRAVAÇÃO:</span>
+            <button class="btn btn-secondary btn-sm" id="btn-record-call">
+              ● Gravar Chamada
+            </button>
+          </div>
+        </div>
+
+        <div class="details-block" style="flex: 1; display: flex; flex-direction: column;">
+          <h4>CHAT EM TEMPO REAL</h4>
+          <div class="chat-scroll-list" id="chat-messages-area">
+            <div class="chat-item system">
+              <span class="chat-item-text">Sala conectada. Envie mensagens em tempo real.</span>
+            </div>
+          </div>
+          <form class="chat-compose-box" id="chat-form">
+            <input type="text" id="chat-input" placeholder="Digite uma mensagem..." autocomplete="off">
+            <button type="submit" class="btn btn-primary btn-sm">ENVIAR</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ================= MODAL: DIGITAR SENHA DE SALA PRIVADA ================= -->
+  <div class="modal-backdrop hidden" id="modal-private-password">
+    <div class="modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <div class="modal-logo-wrapper">
+          <span style="font-size: 20px;">🔒</span>
+        </div>
+        <div>
+          <h3 id="modal-password-room-title">SALA PRIVADA COM SENHA</h3>
+          <p class="modal-subtitle">Esta sala é privada. Digite a senha para entrar.</p>
+        </div>
+        <button class="btn-close-modal" onclick="closePasswordModal()">✕</button>
+      </div>
+      <div class="modal-content">
+        <div class="path-input-box">
+          <label style="font-size: 11px; font-weight: 700; color: var(--text-dim); margin-bottom: 6px; display: block;">DIGITE A SENHA / PIN:</label>
+          <div class="input-action-row">
+            <input type="password" id="modal-password-input" placeholder="Digite a senha da sala..." autocomplete="off">
+            <button class="btn btn-primary" id="btn-submit-password">ENTRAR</button>
+          </div>
+          <span id="modal-password-error" style="color: #ef4444; font-size: 11px; margin-top: 6px; display: none;">
+            Senha incorreta! Verifique com o dono da sala e tente novamente.
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-bar hidden" id="toast-message"></div>
+
+  <!-- Scripts -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
