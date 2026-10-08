@@ -14,8 +14,8 @@ let ICE_SERVERS = {
 function targetBitrate() {
   const resolution = appState.settings.resolution || 1080;
   const fps = appState.settings.fps || 30;
-  const base = resolution >= 1440 ? 8_000_000 : resolution >= 1080 ? 5_000_000 : 2_500_000;
-  return Math.round(base * (fps >= 60 ? 1 : 0.7));
+  const base = resolution >= 1440 ? 6_000_000 : resolution >= 1080 ? 3_500_000 : 2_000_000;
+  return Math.round(base * (fps >= 60 ? 1.45 : 1));
 }
 
 // ==========================================
@@ -66,18 +66,21 @@ async function optimizeVideoSender(peer) {
 }
 
 function optimizeReceivers(peer) {
-  try {
-    if (peer.getReceivers) {
-      peer.getReceivers().forEach(receiver => {
-        // Zera o jitter buffer para reprodução em tempo real imediata (0 delay)
-        if ('jitterBufferTarget' in receiver) {
-          try {
-            receiver.jitterBufferTarget = 0;
-          } catch (e) {}
-        }
-      });
+  // O buffer adaptativo nativo absorve oscilações da internet. Forçar zero
+  // causava congelamentos e áudio picotando em conexões reais.
+}
+
+async function optimizeAudioSenders(peer) {
+  for (const sender of peer.getSenders().filter(item => item.track && item.track.kind === 'audio')) {
+    try {
+      const params = sender.getParameters();
+      if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+      params.encodings[0].maxBitrate = 192000;
+      await sender.setParameters(params);
+    } catch (error) {
+      console.debug('Ajuste de áudio não suportado:', error);
     }
-  } catch (e) {}
+  }
 }
 
 function tuneSdpForZeroLatency(sdp) {
@@ -257,7 +260,7 @@ const appState = {
 
   // Configurações
   settings: {
-    fps: 60,
+    fps: 30,
     resolution: 1080,
     priority: 'maintain-framerate'
   },
@@ -560,6 +563,8 @@ function initSocket() {
         const tunedAnswer = new RTCSessionDescription({ type: answer.type, sdp: tunedAnswerSdp });
         await peer.setLocalDescription(tunedAnswer);
 
+        await optimizeVideoSender(peer);
+        await optimizeAudioSenders(peer);
         optimizeReceivers(peer);
 
         const answerPayload = tunedAnswer.toJSON ? tunedAnswer.toJSON() : { type: tunedAnswer.type, sdp: tunedAnswer.sdp };
@@ -799,6 +804,7 @@ async function sendOfferToPeer(peerId, peer) {
     await peer.setLocalDescription(tunedOffer);
 
     await optimizeVideoSender(peer);
+    await optimizeAudioSenders(peer);
 
     const offerPayload = tunedOffer.toJSON ? tunedOffer.toJSON() : { type: tunedOffer.type, sdp: tunedOffer.sdp };
     if (appState.socket) {
@@ -840,14 +846,9 @@ async function startScreenShare() {
         height: { ideal: height },
         resizeMode: 'none'
       },
-      audio: {
-        suppressLocalAudioPlayback: false,
-        autoGainControl: false,
-        echoCancellation: false,
-        noiseSuppression: false,
-        channelCount: 2,
-        sampleRate: 48000
-      },
+      // Restrições detalhadas em getDisplayMedia quebram em alguns navegadores.
+      // Solicita áudio e usa os parâmetros oferecidos pelo sistema operacional.
+      audio: true,
       systemAudio: 'include',
       surfaceSwitching: 'include',
       selfBrowserSurface: 'exclude',
@@ -872,16 +873,18 @@ async function startScreenShare() {
     if (hasAudio && 'contentHint' in audioTracks[0]) {
       audioTracks[0].contentHint = 'music';
     }
+    const audioSettings = hasAudio && audioTracks[0].getSettings ? audioTracks[0].getSettings() : {};
+    const sampleRate = audioSettings.sampleRate || 48000;
 
     const audioMetric = document.getElementById('metric-audio-state');
     const audioStat = document.getElementById('stat-audio');
 
     if (hasAudio) {
       if (audioMetric) {
-        audioMetric.textContent = '🔊 Som Estéreo 48kHz Ativo';
+        audioMetric.textContent = `🔊 Áudio capturado (${Math.round(sampleRate / 1000)} kHz)`;
         audioMetric.style.color = '#10b981';
       }
-      if (audioStat) audioStat.textContent = '48 kHz 🔊';
+      if (audioStat) audioStat.textContent = `${Math.round(sampleRate / 1000)} kHz 🔊`;
       showToast('🔊 Transmitindo tela e som do sistema com sucesso!');
     } else {
       if (audioMetric) {
