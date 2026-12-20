@@ -130,6 +130,21 @@ golive-stream/
 
 ---
 
+## 🤝 Contribuindo
+
+Contribuições são bem-vindas! Para colaborar:
+
+1. Faça um fork do projeto e crie uma branch para sua alteração (`git checkout -b feat/minha-melhoria`).
+2. Instale as dependências e valide a sintaxe localmente:
+   ```bash
+   npm install
+   npm run check
+   npm start
+   ```
+3. Envie suas alterações e abra um **Pull Request** descrevendo o que foi modificado.
+
+---
+
 ## 📄 Licença
 
-Este projeto está sob a licença **MIT**. Sinta-se livre para usar, modificar e distribuir.
+Este projeto está sob a licença **MIT**. Consulte o arquivo [LICENSE](./LICENSE) para mais detalhes.
