@@ -1,52 +1,135 @@
-# 🚀 GoLive • Screen & Audio Live Stream
+<div align="center">
+  <img src="public/logo.png" alt="GoLive Logo" width="88" />
+  <h1>GoLive • Screen & Audio Live Stream</h1>
+  <p>
+    Compartilhamento de tela e áudio em tempo real via <strong>WebRTC Peer-to-Peer</strong>, sem cadastro e sem login.
+  </p>
 
-Compartilhamento de tela e áudio em tempo real via **WebRTC Peer-to-Peer**, sem cadastro.
+  <p>
+    <img src="https://img.shields.io/badge/Node.js-22+-339933?logo=node.js&logoColor=white" alt="Node.js" />
+    <img src="https://img.shields.io/badge/WebRTC-P2P-333333?logo=webrtc&logoColor=white" alt="WebRTC" />
+    <img src="https://img.shields.io/badge/Socket.io-4.7-010101?logo=socket.io&logoColor=white" alt="Socket.io" />
+    <img src="https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white" alt="Docker" />
+    <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT License" />
+  </p>
+</div>
 
 ---
 
 ## ⚡ Recursos Principais
 
-- **Sem Necessidade de Login ou Cadastro**: Basta abrir o site, escolher o nome da sala (ou clicar em uma recente) e começar a usar.
-- **Baixa latência**: conexão P2P quando a rede permite, com métricas reais de RTT no player.
-- **Qualidade configurável**: 720p, 1080p ou 1440p, em 30/60 FPS. O consumo depende da máquina, rede e número de espectadores.
-- **Som da Tela em Alta Fidelidade**: Captura o áudio do sistema/jogo/vídeo em som estéreo 48 kHz sem filtros que abafam o som.
-- **Gravação Local com 1 Clique**: Botão "Gravar chamada" integrado que salva o vídeo e áudio diretamente no seu computador via `MediaRecorder`.
-- **Chat e Notificações em Tempo Real**: Mensagens instantâneas via WebSockets / Socket.io.
-- **Link de Acesso Rápido**: Botão "Compartilhar sala" copia o link direto (`http://localhost:3000/?room=SUA_SALA`) para qualquer amigo entrar na mesma hora.
+- **Zero cadastro ou login:** abra o app, escolha o nome da sala e comece a transmitir na hora.
+- **Salas públicas e privadas:** crie salas abertas ou proteja o acesso com **senha / PIN**.
+- **Baixa latência (WebRTC P2P):** conexão direta ponto a ponto quando a rede permite, com métricas ao vivo de **FPS, resolução e latência (RTT)** no player.
+- **Qualidade configurável:** suporte a **720p, 1080p ou 1440p** em **30 ou 60 FPS**.
+- **Áudio do sistema em alta fidelidade:** captura o som de jogos, vídeos ou abas em **48 kHz estéreo**.
+- **Gravação local com 1 clique:** salve a transmissão diretamente no seu computador usando `MediaRecorder`.
+- **Chat e presença em tempo real:** mensagens instantâneas, lista de participantes, status de microfone/áudio e link direto de convite (`/room/<id>`).
+- **Layout responsivo:** interface adaptada para desktop e dispositivos móveis.
+- **Pronto para produção:** proteção com `helmet` (CSP), compressão gzip (`compression`), `express-rate-limit`, sanitização de entradas e healthcheck em `/healthz`.
 
 ---
 
-## 🎮 Como Iniciar
+## 🚀 Como Rodar Localmente
 
-1. Basta dar **duplo clique no arquivo [`iniciar.bat`](file:///C:/Users/exe/Documents/golive-stream/iniciar.bat)**.
-2. O servidor iniciará e o seu navegador padrão abrirá automaticamente em `http://localhost:3000`.
+### Pré-requisitos
+- [Node.js](https://nodejs.org/) 18+ (recomendado **Node.js 22**)
 
-*(Ou via terminal no diretório do projeto: `npm start`)*.
+### Opção 1: Windows (1 clique)
+1. Dê duplo clique em [`iniciar.bat`](./iniciar.bat).
+2. O script instala as dependências automaticamente (se necessário), inicia o servidor na porta `3000` e abre `http://localhost:3000` no navegador.
 
-## Produção
-
-WebRTC exige **HTTPS** fora de `localhost`. Publique o container atrás de um proxy HTTPS (Caddy, Nginx, Cloudflare ou a plataforma escolhida), mantenha WebSocket habilitado e configure um servidor **TURN**. Sem TURN, usuários atrás de CGNAT, redes móveis ou firewalls restritivos podem não conectar.
-
-1. Copie `.env.example` para `.env` e preencha domínio e credenciais TURN.
-2. Construa: `docker build -t golive-stream .`
-3. Execute: `docker run --env-file .env -p 3000:3000 golive-stream`
-4. Aponte o proxy HTTPS para a porta 3000 e teste `/healthz`.
-
-O modo P2P envia uma cópia do vídeo para cada espectador. Por isso, o limite padrão é 8 pessoas por sala. Para transmissões maiores, use uma SFU como LiveKit, mediasoup ou Janus.
-
-Variáveis principais: `PUBLIC_URL`, `ALLOWED_ORIGINS`, `MAX_ROOM_PARTICIPANTS`, `TURN_URL`, `TURN_USERNAME` e `TURN_CREDENTIAL`. O túnel temporário só inicia com `ENABLE_TUNNEL=true` e é indicado apenas para testes.
-
-### Discloud
-
-O projeto inclui `discloud.config` para publicação como site Node.js/Express. A Discloud encaminha o domínio para `0.0.0.0:8080`, que também é a porta padrão do servidor. O `iniciar.bat` define a porta `3000` apenas para uso local. O subdomínio configurado é `periinlive.discloud.app`.
-
-Na integração GitHub da Discloud, configure `PUBLIC_URL` e `ALLOWED_ORIGINS` com a URL HTTPS final. Adicione também as três variáveis `TURN_*` como segredos para que o WebRTC funcione em redes restritas. Sites na Discloud exigem plano Platinum ou superior.
+### Opção 2: Terminal (Windows / Linux / macOS)
+```bash
+git clone https://github.com/SEU_USUARIO/golive-stream.git
+cd golive-stream
+npm install
+npm start
+```
+Por padrão, o servidor sobe na porta `8080` (`http://localhost:8080`). Para usar outra porta localmente, defina `GOLIVE_PORT`:
+```bash
+GOLIVE_PORT=3000 npm start
+```
 
 ---
 
-## 🔊 Dica para Transmitir o Som da Tela
+## 🐳 Deploy em Produção (Docker)
 
-Ao clicar no botão verde **"Transmitir Tela"**:
-1. Na janela de seleção que o navegador exibir, escolha a **Tela Inteira** ou a **Aba** do seu jogo/vídeo.
-2. **Importante:** Marque a caixa de seleção **"Compartilhar áudio do sistema"** (ou "Compartilhar áudio da aba") no rodapé da janela do navegador.
-3. O status mudará imediatamente para **"Som da tela: Ativo (48kHz Estéreo)"** com indicador verde.
+> [!IMPORTANT]
+> **WebRTC exige HTTPS** fora de `localhost`. Publique o container atrás de um proxy reverso com HTTPS (Caddy, Nginx, Cloudflare ou sua plataforma de hospedagem), mantenha **WebSocket** habilitado e configure um servidor **TURN** para garantir conexão em redes móveis, CGNAT e firewalls restritivos.
+
+1. Copie o arquivo de exemplo e preencha suas variáveis:
+   ```bash
+   cp .env.example .env
+   ```
+2. Construa e execute o container:
+   ```bash
+   docker build -t golive-stream .
+   docker run -d --name golive-stream --env-file .env -p 8080:8080 golive-stream
+   ```
+3. Aponte seu proxy HTTPS para a porta `8080` e valide em `/healthz`.
+
+### Deploy na Discloud
+O repositório inclui [`discloud.config`](./discloud.config) pronto para publicação como site Node.js/Express na porta `8080`.
+- Altere o campo `ID` em `discloud.config` para o subdomínio desejado.
+- Configure `PUBLIC_URL`, `ALLOWED_ORIGINS` e as variáveis `TURN_*` como variáveis de ambiente na plataforma.
+
+---
+
+## ⚙️ Variáveis de Ambiente
+
+Consulte [`.env.example`](./.env.example) para um modelo completo:
+
+| Variável | Padrão | Descrição |
+| :--- | :--- | :--- |
+| `GOLIVE_PORT` | `8080` | Porta HTTP do servidor (o `iniciar.bat` usa `3000` localmente). |
+| `PUBLIC_URL` | — | URL HTTPS pública usada ao copiar links de convite. |
+| `ALLOWED_ORIGINS` | — | Origens permitidas para CORS no Socket.io (separadas por vírgula). |
+| `MAX_ROOM_PARTICIPANTS` | `8` | Limite de participantes por sala (mínimo `2`). |
+| `ROOM_TTL_MS` | `300000` | Tempo (ms) para remover uma sala vazia da memória. |
+| `TURN_URL` | — | URLs `turn:` / `turns:` separadas por vírgula. |
+| `TURN_USERNAME` | — | Usuário do servidor TURN. |
+| `TURN_CREDENTIAL` | — | Senha/credencial do servidor TURN. |
+| `ENABLE_TUNNEL` | `false` | Se `true`, tenta abrir um túnel temporário via `cloudflared` (apenas testes). |
+
+> **Nota sobre escala:** no modo P2P, quem transmite envia um fluxo de vídeo para cada espectador. Por isso, o limite padrão é **8 pessoas por sala**. Para audiências maiores, recomenda-se uma arquitetura SFU (como LiveKit, mediasoup ou Janus).
+
+---
+
+## 🔊 Dica para Transmitir o Áudio da Tela
+
+Ao clicar em **"Transmitir Tela"**:
+1. Escolha a **Tela Inteira** ou a **Aba** do jogo/vídeo.
+2. Marque a opção **"Compartilhar áudio do sistema"** (ou **"Compartilhar áudio da aba"**) na janela do navegador.
+3. O indicador mudará para **Ativo (48 kHz Estéreo)**.
+
+---
+
+## 📁 Estrutura do Projeto
+
+```text
+golive-stream/
+├── public/
+│   ├── index.html       # Interface principal (lobby, sala, player e chat)
+│   ├── app.js           # Lógica WebRTC P2P, Socket.io, gravação e métricas
+│   ├── style.css        # Estilos (dark theme + layout responsivo)
+│   └── logo.png         # Ícone da aplicação
+├── server.js            # Servidor Express + sinalização Socket.io + APIs
+├── Dockerfile           # Build multi-stage leve (Node 22 Alpine)
+├── discloud.config      # Configuração de deploy para Discloud
+├── iniciar.bat          # Atalho de inicialização rápida no Windows
+├── .env.example         # Modelo de variáveis de ambiente
+└── package.json         # Dependências e scripts
+```
+
+### Endpoints úteis
+- `GET /healthz` — Status do servidor, uptime e total de salas ativas.
+- `GET /api/stats` — Usuários online e lista de salas públicas ativas.
+- `GET /api/server-info` — URLs de compartilhamento e configuração ICE/STUN/TURN.
+- `GET /room/:id` — Acesso direto a uma sala específica.
+
+---
+
+## 📄 Licença
+
+Este projeto está sob a licença **MIT**. Sinta-se livre para usar, modificar e distribuir.
